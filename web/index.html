@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0c1018">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%235ddbd3'/%3E%3Ctext x='18' y='48' font-size='44' font-family='Arial' fill='%230c1018'%3EF%3C/text%3E%3C/svg%3E">
+  <title>FORK / CTF Agent Studio</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand"><span class="brand-mark">F<span>↗</span></span><span class="brand-name">FORK <em>/</em> CTF</span><span class="brand-sub">AGENT STUDIO</span></div>
+      <div class="topbar-right"><span class="local-tag"><span class="pulse"></span> LOCAL WORKSPACE</span><span id="serverStatus" class="server-status">连接中</span></div>
+    </header>
+
+    <div id="workspace" class="workspace">
+      <aside class="setup-panel">
+        <div class="panel-heading"><span class="eyebrow">01 / INPUT</span><h1>创建解题任务</h1><p>输入题面与目标，让多个探索方向同时接受检验。</p></div>
+
+        <div class="field"><label for="title">题目名称</label><input id="title" placeholder="例如：Echo Chamber" maxlength="120" autocomplete="off"></div>
+        <div class="field"><label for="challenge">题面内容</label><textarea id="challenge" rows="7" placeholder="粘贴完整题目描述、提示和已知限制。题名与异常措辞也很重要。"></textarea></div>
+        <div class="field"><label for="target">在线目标 <span class="optional">可选</span></label><input id="target" placeholder="https://challenge.example/ 或 tcp://host:port" autocomplete="off"><small>HTTP、TCP 工具只访问这里填写的题目目标。</small></div>
+
+        <div id="dropzone" class="dropzone" role="button" tabindex="0" aria-label="上传题目附件">
+          <div class="drop-icon">＋</div><strong>拖入题目附件</strong><span>或点击选择文件 · 支持 ZIP 自动展开</span>
+          <input id="fileInput" type="file" multiple hidden>
+        </div>
+        <div id="fileList" class="file-list" aria-live="polite"></div>
+
+        <div class="divider"><span>MODEL / RUNNER</span></div>
+        <div class="field"><label for="apiBase">模型 API Base URL</label><input id="apiBase" placeholder="https://api.example.com/v1" autocomplete="off"></div>
+        <div class="field two-col"><div><label for="model">模型名称</label><input id="model" placeholder="模型 ID" autocomplete="off"></div><div><label for="apiKey">API Key</label><input id="apiKey" type="password" placeholder="仅留在本次服务内存" autocomplete="off"></div></div>
+
+        <details class="advanced"><summary>高级选项 <span>分支 · 军师 · 工具 · 预算</span></summary>
+          <div class="advanced-body">
+            <div class="field two-col"><div><label for="branches">初始并行子 Agent</label><select id="branches"><option value="2">2 个</option><option value="3">3 个</option><option value="4" selected>4 个（总指挥可调整）</option><option value="6">6 个</option><option value="8">8 个</option></select></div><div><label for="rounds">最多实验次数</label><select id="rounds"><option value="4">4 次</option><option value="8">8 次</option><option value="12">12 次</option><option value="20">20 次</option><option value="30">30 次</option><option value="60">60 次</option><option value="120">120 次</option><option value="240">240 次</option><option value="600" selected>按时间运行（最多 600 次）</option></select></div></div>
+            <div class="field"><label for="maxMinutes">时间预算</label><select id="maxMinutes"><option value="5">5 分钟</option><option value="15">15 分钟</option><option value="30" selected>30 分钟</option><option value="60">60 分钟</option></select></div>
+            <div class="field"><label for="maxModelCalls">模型调用上限 <span class="optional">留空不限</span></label><input id="maxModelCalls" type="number" min="1" max="1000" step="1" placeholder="例如 20；续跑可填更大的总上限"><small>按全部 Agent 的模型请求总数计；用于模拟比赛调用预算。</small></div>
+            <div class="field"><label for="modelMaxTokens">单次模型输出上限</label><input id="modelMaxTokens" type="number" min="1024" max="16384" step="1024" value="4096"><small>默认 4096；若思考型模型把额度耗尽而没有正文，可提高到 16000。</small></div>
+            <div class="field"><label for="modelEffort">模型思考强度</label><select id="modelEffort"><option value="" selected>自动 / 提供商默认</option><option value="low">低（较快）</option><option value="high">高</option><option value="max">最高</option></select><small>仅在模型 API 支持 reasoning_effort 时选择；耗尽输出长度可能得不到最终回复。</small></div>
+            <div class="field"><label for="plannerThinking">总指挥、军师和复盘员的思考模式</label><select id="plannerThinking"><option value="" selected>自动 / 提供商默认</option><option value="disabled">关闭深度思考（DeepSeek，较快）</option></select><small>探索分支仍按上面的模型思考强度运行；仅在接口支持 thinking 参数时选择。</small></div>
+            <div class="field"><label for="executionMode">Python 执行环境</label><select id="executionMode"><option value="disabled">禁用</option><option value="docker">Docker 隔离容器</option><option value="local">本机 Python（自行开启）</option></select><small>HTTP、TCP 和文件查看始终可用；Docker 需先启动 Docker Desktop。</small></div>
+            <label class="consent"><input id="researchEnabled" type="checkbox"><span>启用联网军师：搜索公开同类题目，将来源和可验证思路提供给总指挥</span></label>
+            <small>联网军师会搜索公开题名和同类技术资料，来源显示在右侧；对照测试可关闭。比赛环境是否允许联网请以赛规为准。</small>
+            <label class="consent"><input id="feedbackEnabled" type="checkbox" checked><span>启用卡点复盘：定期找出停滞原因，并在任务结束时生成简报</span></label>
+            <label class="consent"><input id="reaEnabled" type="checkbox" checked><span>启用 REA：让 Pwn 分支按需分析 ELF、保护机制和伪代码</span></label>
+            <small>需要先安装本机 REA 环境；工具结果会记录在分支实验与证据中。</small>
+            <small id="reaStatus">正在检查 REA 环境…</small>
+            <div id="dockerField" class="field conditional" hidden><label for="dockerImage">Docker 镜像</label><input id="dockerImage" value="python:3.13-slim"><small>Pwn 可使用已构建的 <code>ctf-agent-pwnlab:2026-11-08</code>，包含 Pwntools、readelf、objdump 和 GDB。</small></div>
+            <label id="localConsent" class="consent conditional" hidden><input id="allowLocal" type="checkbox"><span>允许 Agent 生成的 Python 代码在本机运行</span></label>
+            <div class="field"><label for="flagPattern">flag 识别正则</label><input id="flagPattern" value="(?i)(?&lt;![a-z0-9_])[a-z0-9_]{0,30}(?:ctf|flag)\{[^{}\r\n]{3,200}\}"></div>
+            <div class="divider"><span>CTFY / 可选自动提交</span></div>
+            <div class="field"><label for="ctfyUrl">CTFy 平台地址</label><input id="ctfyUrl" placeholder="https://ctfy.tsinghua.edu.cn" autocomplete="off"></div>
+            <div class="field two-col"><div><label for="ctfyInstance">实例 ID</label><input id="ctfyInstance" placeholder="target_instance" autocomplete="off"></div><div><label for="ctfyChallenge">题目 ID</label><input id="ctfyChallenge" placeholder="可选，用于解锁下一阶段" autocomplete="off"></div></div>
+            <div class="field two-col"><div><label for="ctfyQuestion">当前问题 ID</label><input id="ctfyQuestion" placeholder="留空自动读取" autocomplete="off"></div><div><label for="ctfyToken">CTFy 访问令牌</label><input id="ctfyToken" type="password" placeholder="只保存在本次进程内存" autocomplete="off"></div></div>
+            <div class="field two-col"><div><label for="ctfyMode">当前问题类型</label><select id="ctfyMode"><option value="">自动 / 未知</option><option value="checker">漏洞利用证明（checker）</option></select></div><div><label for="ctfyCompetition">比赛 ID（可选）</label><input id="ctfyCompetition" placeholder="checker 验证时使用" autocomplete="off"></div></div>
+            <small>填写平台地址、实例 ID 和令牌即可自动读取当前问题；状态变化读回后会请求平台 checker 验证。</small>
+          </div>
+        </details>
+
+        <div class="actions"><button id="startBtn" class="primary-btn">启动多 Agent 探索 <span>↗</span></button><button id="demoBtn" class="secondary-btn">查看交互演示</button></div>
+        <p class="secret-note">密钥不会写入运行记录。界面展示模型生成的简短决策摘要、真实工具结果与调度记录。</p>
+      </aside>
+
+      <main class="main-panel">
+        <div class="run-heading"><div><span class="eyebrow">02 / LIVE RUN</span><h2 id="runTitle">等待新任务</h2><p id="runSubtitle">创建任务后，这里会显示假设分支及总指挥的调度过程。</p></div><div class="run-controls"><button id="viewToggle" class="view-toggle" type="button">专注图谱</button><span id="runBadge" class="run-badge idle">IDLE</span><button id="resumeBtn" class="view-toggle" type="button" disabled>继续探索</button><button id="stopBtn" class="stop-btn" disabled>停止任务</button></div></div>
+
+        <section class="metrics" aria-label="运行指标"><div class="metric"><span>实验次数</span><strong id="metricRound">—</strong></div><div class="metric"><span>探索分支</span><strong id="metricBranches">—</strong></div><div class="metric"><span>解题用时</span><strong id="metricElapsed">—</strong></div><div class="metric"><span>模型调用</span><strong id="metricCalls">—</strong></div><div class="metric"><span>模型 Tokens</span><strong id="metricTokens">—</strong></div><div class="metric candidate"><span id="metricFlagLabel">flag 候选</span><strong id="metricFlag">尚无</strong></div></section>
+
+        <section class="manager-strip"><div class="manager-icon">◎</div><div><span class="strip-label">总指挥 / 当前决策</span><p id="managerNote">等待题目输入</p><p id="monitorStatus" class="monitor-status">每 30 秒巡查 · 突破立即上报 · 等待任务开始</p></div></section>
+        <details id="advisorPanel" class="advisor-panel" open hidden><summary>军师 / 公开同类题目</summary><p id="advisorNote">等待检索</p><div id="advisorLinks" class="advisor-links"></div></details>
+        <section id="reviewPanel" class="review-panel" hidden><span class="strip-label">复盘员 / 卡点反馈</span><strong id="reviewCause">运行中将检查卡点</strong><div id="reviewDetails"></div></section>
+
+        <div class="section-heading"><div><span class="eyebrow">HYPOTHESIS GRAPH</span><h3>探索分支图</h3></div><span class="hint">点击节点查看详情 · 可横向滚动</span></div>
+        <div class="graph-layout">
+          <section class="graph-panel" aria-label="探索分支图">
+            <div class="graph-toolbar"><span class="graph-key"><i class="key-focus"></i> 聚焦</span><span class="graph-key"><i class="key-active"></i> 探索中</span><span class="graph-key"><i class="key-paused"></i> 已暂停</span><span class="graph-pan-hint">拖动滚动条查看更多 →</span><div class="graph-controls"><button id="graphLeft" type="button" aria-label="向左查看分支">←</button><button id="graphRight" type="button" aria-label="向右查看分支">→</button></div></div>
+            <div id="graphViewport" class="graph-viewport"><div id="branchBoard" class="branch-board"><div class="empty-state"><div class="empty-symbol">◇</div><strong>假设树尚未生成</strong><p>总指挥会从题目线索中建立多个可检验的方向。</p></div></div></div>
+          </section>
+          <section class="detail-section graph-inspector"><div class="inspector-heading"><div><span class="eyebrow">BRANCH INSPECTOR</span><h3>分支详情</h3></div><span class="inspector-tip">选择节点</span></div><div id="branchDetail" class="branch-detail"><div class="detail-placeholder">点击图上的节点，查看它的假设、实验与真实观察。</div></div></section>
+        </div>
+
+        <section class="timeline-section"><div class="section-heading"><div><span class="eyebrow">EVENT STREAM</span><h3>实时调度</h3></div><span id="eventCount" class="count-chip">0 EVENTS</span></div><div id="timeline" class="timeline"><div class="timeline-placeholder">新的决策和工具观察会出现在这里。</div></div></section>
+      </main>
+    </div>
+  </div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="/app.js" defer></script>
+</body>
+</html>
